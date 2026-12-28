@@ -252,9 +252,11 @@ $$('#svcs button').forEach(b=>b.addEventListener('click',()=>pick(b.dataset.k===
 $('#iso').addEventListener('click',e=>{
  const at=(x,y)=>document.elementFromPoint(x,y)?.closest('#iso [data-s]');
  let g=at(e.clientX,e.clientY);
- for(let r=5;!g&&r<=20;r+=5)for(let a=0;!g&&a<12;a++)g=at(e.clientX+r*Math.cos(a*Math.PI/6),e.clientY+r*Math.sin(a*Math.PI/6));
- if(g)go(g.dataset.s);
+ for(let r=5;!g&&r<=(cur?10:20);r+=5)for(let a=0;!g&&a<12;a++)g=at(e.clientX+r*Math.cos(a*Math.PI/6),e.clientY+r*Math.sin(a*Math.PI/6));
+ if(g){e.stopPropagation();go(g.dataset.s)}
 });
+/* Anywhere else in this section puts the whole drawing back in full color. */
+$('#what-we-do').addEventListener('click',e=>{if(cur&&!e.target.closest('#svcs li'))pick('')});
 $$('.go').forEach(a=>a.addEventListener('click',()=>{$('#q-svc').value=a.dataset.q;$('#q-svc').dispatchEvent(new Event('change',{bubbles:true}))}));
 
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#menu').open){$('#menu').open=false;$('#menu summary').focus()}});
@@ -277,7 +279,7 @@ addEventListener('resize',()=>jobs.scrollTo({left:at*jobs.clientWidth,behavior:'
 
 /* Quote form. On the live site it sends straight to the inbox below through FormSubmit.
    Anywhere else (this preview), or if sending fails, it fills in an email instead. */
-const TO='rc@ridgecrestindustries.com',LIVE=/(^|\.)ridgecrestindustries\.com$|^romandc95\.github\.io$/.test(location.hostname),ENDPOINT=LIVE?'https://formsubmit.co/ajax/'+TO:'';
+const TO='rc@ridgecrestindustries.com',LIVE=/(^|\.)ridgecrestindustries\.com$|^romandc95\.github\.io$/.test(location.hostname),KEY='',ENDPOINT=LIVE?'https://api.web3forms.com/submit':'';
 const hints={'':'photos of the area, rough sizes, and what the finished job has to do.',
  pipe:'line size and material, what the line carries, approximate footage, and whether it can be shut down.',
  fab:'dimensions or a sketch, material, finish, and whether it gets welded in place.',
@@ -300,7 +302,20 @@ $('#qf').addEventListener('submit',async e=>{
  const s=$('#q-svc').value?$('#q-svc').selectedOptions[0].textContent:'Not specified';
  const rows=[['Name',v('name')],['Company',v('co')],['Email',v('email')],['Phone',v('tel')],['Service',s],['Facility',v('ind')],['Location',v('loc')],['Schedule',v('when')]].filter(r=>r[1]),body=rows.map(r=>r.join(': ')).join('\n')+'\n\n'+v('msg');
  const out=$('#out');out.textContent='';
- if(ENDPOINT){const go=$('#q-go');go.disabled=true;go.textContent='Sending';try{const data=new FormData();for(const[k,x]of rows)data.append(k==='Email'?'email':k,x);data.append('Project description',v('msg'));data.append('_subject','Quote request: '+s+(v('co')?', '+v('co'):''));data.append('_template','table');data.append('_honey',$('#q-web').value);const r=await fetch(ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body:data});if(!r.ok||String((await r.json()).success)!=='true')throw 0;out.append(el('h3',{textContent:'Request sent'}),el('p',{textContent:"We'll review it and contact you."}));e.target.reset();hint();out.hidden=false;out.focus();return}catch{out.textContent='';out.append(el('p',{textContent:"The form couldn't send. Email the message below instead, or call (503) 880-1859."}))}finally{go.disabled=false;go.textContent='Request a Project Quote'}}
+ if(ENDPOINT){
+  const go=$('#q-go'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),12000);go.disabled=true;go.textContent='Sending';
+  try{
+   const data=new FormData();data.append('access_key',KEY);data.append('subject','Quote request: '+s+(v('co')?', '+v('co'):''));data.append('from_name','Ridgecrest website');
+   for(const[k,x]of rows)data.append(k==='Email'||k==='Name'?k.toLowerCase():k,x);
+   data.append('Project description',v('msg'));if($('#q-web').value)data.append('botcheck','on');
+   const r=await fetch(ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body:data,signal:stop.signal});
+   if(!r.ok||(await r.json()).success!==true)throw 0;
+   out.append(el('h3',{textContent:'Request sent'}),el('p',{textContent:"We'll review it and contact you."}));e.target.reset();hint();
+  }catch{
+   const again=el('button',{type:'button',className:'btn',textContent:'Try again'});again.addEventListener('click',()=>e.target.requestSubmit());
+   out.append(el('h3',{textContent:"We couldn't confirm that sent"}),el('p',{textContent:'Everything you typed is still here. Try again, or call us now.'}),el('div',{className:'acts'},again,el('a',{className:'btn ghost',href:'tel:+15038801859',textContent:'Call (503) 880-1859'})));
+  }finally{clearTimeout(timer);go.disabled=false;go.textContent='Request a Project Quote'}
+  out.hidden=false;out.focus({preventScroll:true});out.scrollIntoView({block:'nearest'});return}
  const copy=el('button',{type:'button',className:'btn ghost',textContent:'Copy message'});
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body);copy.textContent='Copied'}catch{copy.textContent='Select the text above to copy'}});
  out.append(el('h3',{textContent:'Your email is ready'}),el('p',{textContent:'If your email app didn\'t open, use the button below. Nothing is sent until you press send there. Add photos if you have them.'}),el('pre',{textContent:body}),
