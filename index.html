@@ -279,7 +279,7 @@ addEventListener('resize',()=>jobs.scrollTo({left:at*jobs.clientWidth,behavior:'
 
 /* Quote form. On the live site it sends straight to the inbox below through FormSubmit.
    Anywhere else (this preview), or if sending fails, it fills in an email instead. */
-const TO='rc@ridgecrestindustries.com',LIVE=/(^|\.)ridgecrestindustries\.com$|^romandc95\.github\.io$/.test(location.hostname),KEY='',ENDPOINT=LIVE?'https://api.web3forms.com/submit':'';
+const TO='rc@ridgecrestindustries.com',LIVE=/(^|\.)ridgecrestindustries\.com$|^romandc95\.github\.io$/.test(location.hostname),KEY='7180df08-1e23-49b1-80a0-f4dc7eb4c99c',ENDPOINT=LIVE?'https://api.web3forms.com/submit':'';
 const hints={'':'photos of the area, rough sizes, and what the finished job has to do.',
  pipe:'line size and material, what the line carries, approximate footage, and whether it can be shut down.',
  fab:'dimensions or a sketch, material, finish, and whether it gets welded in place.',
