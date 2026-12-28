@@ -176,7 +176,7 @@ h1{font-weight:700;font-size:clamp(46px,5vw,72px);line-height:.96;letter-spacing
 <style>
 #request-quote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:0 56px;align-items:start;grid-template-rows:auto 1fr}
 .tile{display:flex;gap:18px;align-items:center;border:1px solid var(--line);background:var(--slate);border-radius:6px;padding:16px 18px;margin-top:14px;text-decoration:none}.tile:hover{border-color:var(--teal)}.tile .ic{width:46px;height:46px;padding:11px;background:#0c2b30;border-radius:5px}.tile span{font-size:14px;color:var(--soft);line-height:1.4}.tile b{display:block;font-size:18px;color:#fff;overflow-wrap:anywhere}
-.faq{margin-top:44px}.faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;list-style:none;font-weight:500;padding:16px 36px 16px 0;position:relative}.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";position:absolute;right:6px;top:10px;font-size:24px;color:var(--teal)}.faq details[open] summary::after{content:"\2212"}.faq details p{color:var(--soft);padding:0 30px 18px 0;font-size:16px}.faq h2{margin-bottom:20px}.faq details:first-of-type{border-top:2px solid var(--teal)}
+.faq{margin-top:44px}.faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;list-style:none;font-weight:500;padding:16px 36px 16px 0;position:relative}.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";position:absolute;right:6px;top:10px;font-size:24px;color:var(--teal)}.faq details[open] summary::after{content:"\2212"}.faq details p{color:var(--soft);padding:0 30px 18px 0;font-size:16px}.faq h2.eye{font-family:inherit;font-size:18px;line-height:1.4;margin-bottom:20px}.faq details:first-of-type{border-top:2px solid var(--teal)}
 form{background:var(--slate);border:1px solid var(--line);border-radius:6px;padding:clamp(20px,3vw,36px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.w{grid-column:1/-1}
 label{display:block;font-weight:500;font-size:14px;line-height:20px;color:var(--soft3);margin-bottom:8px}input,select,textarea{width:100%;min-height:50px;padding:11px 13px;font:16px/1.4 Inter,sans-serif;color:#fff;background:#0a0f15;border:1px solid #66727d;border-radius:4px}textarea{min-height:140px;resize:vertical}::placeholder{color:#8d97a1;opacity:1}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
@@ -212,8 +212,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
     <div class="w" id="out" hidden tabindex="-1"></div>
   </form>
   <div class="faq">
-    <p class="eye">Common Questions</p>
-    <h2>FAQ</h2>
+    <h2 class="eye">Common Questions</h2>
     <details><summary>Do you take small jobs?</summary><p>Yes. We take small projects, repairs and shutdown work.</p></details>
     <details><summary>Can you work while the plant is running?</summary><p>We have experience working around active industrial operations. Include your production hours and any shutdown window in your request.</p></details>
     <details><summary>What should I have ready?</summary><p>Photos of the area, line sizes, materials and target dates help the most. If you don't know something, say so.</p></details>
