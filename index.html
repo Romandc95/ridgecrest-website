@@ -186,7 +186,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
 #files li{display:flex;align-items:center;gap:12px;margin-top:8px;padding:6px 6px 6px 14px;background:var(--dark);border:1px solid var(--line);border-radius:4px;font-size:15px}#files span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#files small{color:var(--soft);font-size:14px}#files button{font:600 14px Inter,sans-serif;color:#fff;background:none;border:1px solid #5b6670;border-radius:4px;min-height:44px;padding:0 12px;cursor:pointer}
 #hint{border-left:0;background:#0c2b30;border-radius:4px;padding:14px 16px;font-size:15px;color:#d3dfe1}#hint b{display:block;color:#fff}form .btn{width:100%}
 .err{color:#ff9d8a;font-size:15px;margin-top:6px}.err:empty{display:none}[aria-invalid=true]{border-color:#ff9d8a}.note{color:var(--soft);font-size:15px;text-align:center;margin-top:12px}
-#out{background:var(--dark);border:1px solid var(--teal);border-radius:6px;padding:22px;scroll-margin-top:0}#out[hidden]{display:none}#out p{color:var(--soft);margin-top:6px}#out pre{font:15px/1.5 Inter,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--slate);padding:14px;margin:16px 0 0;border-radius:4px}#out .acts{margin-top:18px}#out .btn{width:auto;flex:1 1 180px;min-height:50px;padding:10px 16px}
+#out{background:var(--dark);border:1px solid var(--teal);border-radius:6px;padding:22px;scroll-margin-top:0}#out[hidden]{display:none}#out .code{font-size:14px}#out p{color:var(--soft);margin-top:6px}#out pre{font:15px/1.5 Inter,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--slate);padding:14px;margin:16px 0 0;border-radius:4px}#out .acts{margin-top:18px}#out .btn{width:auto;flex:1 1 180px;min-height:50px;padding:10px 16px}
 @media(max-width:900px){#request-quote{grid-template-columns:minmax(0,1fr);gap:44px;grid-template-rows:none}#request-quote form{order:1}#request-quote .faq{order:2;margin-top:0}}@media(max-width:480px){.tile{gap:14px;padding:14px}.tile b{font-size:16px}.btn{padding-inline:14px}.two .btn{width:100%;font-size:15px;white-space:nowrap}.cta{padding:24px 20px}.cta .btn{width:100%}form{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:901px){#request-quote form{grid-column:2;grid-row:1/3}}
 </style>
@@ -212,7 +212,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
     <div class="w"><label for="q-msg">Project description *</label><textarea id="q-msg" name="Details" required aria-describedby="hint" placeholder="Describe the project — scope, current conditions, and what you're trying to accomplish."></textarea><p class="err" id="e-msg"></p></div>
     <p class="w" id="hint" aria-live="polite"></p>
     <div class="w" id="up" hidden><span class="lab" id="up-l">Photos or drawings (optional)</span>
-      <label class="drop" for="q-files"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M4 15v4h16v-4"/></svg><span><b>Add photos or drawings</b><i class="dt">Drag files here or click to choose. </i>PDF, JPG or PNG. Up to 5 files, 5 MB each.</span></label>
+      <label class="drop" for="q-files"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M4 15v4h16v-4"/></svg><span><b>Add photos or drawings</b><i class="dt">Drag files here or click to choose. </i>PDF, JPG or PNG. Up to 5 files, 25 MB each.</span></label>
       <input id="q-files" type="file" multiple accept="image/jpeg,image/png,application/pdf" aria-describedby="up-l e-files">
       <p class="err" id="e-files" role="status"></p><ul id="files"></ul></div>
     <div class="w"><button class="btn" id="q-go" type="submit">Request a Project Quote</button><p class="note" id="how-sent">Opens your email app with the request filled in, ready for you to send.</p><p class="note">Free, no-obligation quote. We'll contact you to discuss your project.</p></div>
@@ -302,16 +302,21 @@ if(ENDPOINT){$('#how-sent').remove()}
 $('#qf').addEventListener('input',()=>{$('#out').hidden=true});
 const bad=(id,m)=>{$('#e-'+id).textContent=m;const f=$('#q-'+id);f.setAttribute('aria-invalid',!!m);f.setAttribute('aria-describedby','e-'+id+(id==='msg'?' hint':''));return m?f:null};
 const el=(t,p,...k)=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n};
-/* Photos and drawings: up to 5 files of 5 MB. Large photos are shrunk here first so they send quickly. */
+/* Photos and drawings: up to 5 files of 25 MB. Large photos are shrunk first so they send quickly. Each file is uploaded
+   to Web3Forms on its own, then the request is sent with the list of uploaded files. A retry reuses finished uploads. */
 let files=[];const MB=1048576,size=n=>n<MB?Math.max(1,Math.round(n/1024))+' KB':(n/MB).toFixed(1)+' MB';
 const list=()=>{$('#files').replaceChildren(...files.map(f=>{const b=el('button',{type:'button',textContent:'Remove'});b.setAttribute('aria-label','Remove '+f.name);b.addEventListener('click',()=>{files=files.filter(x=>x!==f);$('#e-files').textContent='';$('#out').hidden=true;list();$('#q-files').focus({preventScroll:true})});return el('li',{},el('span',{textContent:f.name}),el('small',{textContent:size(f.size)}),b)}))};
 const shrink=async f=>{if(!/^image\//.test(f.type)||f.size<MB)return f;try{const i=await createImageBitmap(f),k=Math.min(1,2400/Math.max(i.width,i.height)),c=el('canvas',{width:Math.round(i.width*k),height:Math.round(i.height*k)}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return b&&b.size<f.size?new File([b],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch{return f}};
+const done=new WeakMap(),upload=async(f,signal)=>{if(done.has(f))return done.get(f);
+ const a=await fetch('https://api.web3forms.com/upload?'+new URLSearchParams({file:f.name,type:f.type||'application/pdf',id:KEY}),{signal});if(!a.ok)throw a.status;
+ const {url,fields,key}=await a.json(),d=new FormData();if(!url||!key)throw 'no-link';for(const[k,x]of Object.entries(fields))d.append(k,x);d.append('file',f);
+ const b=await fetch(url,{method:'POST',body:d,signal});if(!b.ok)throw b.status;done.set(f,key);return key};
 const add=async got=>{const no=[],go=$('#q-go');go.disabled=true;$('#out').hidden=true;$('#e-files').textContent='';
  for(const raw of got){
   if(!/\.(pdf|jpe?g|png)$/i.test(raw.name)&&!/^(image\/(jpeg|png)|application\/pdf)$/.test(raw.type)){no.push(raw.name+" isn't a PDF, JPG or PNG.");continue}
   if(files.length>=5){no.push('You can add up to 5 files. Email any others to '+TO+'.');break}
   const f=await shrink(raw);
-  if(f.size>5*MB)no.push(f.name+' is over 5 MB. Email it to '+TO+' instead.');
+  if(f.size>25*MB)no.push(f.name+' is over 25 MB. Email it to '+TO+' instead.');
   else if(!files.some(x=>x.name===f.name&&x.size===f.size))files.push(f)}
  list();$('#e-files').textContent=no.join(' ');go.disabled=false};
 if(ENDPOINT){$('#up').hidden=false;const d=$('.drop');$('#q-files').addEventListener('change',e=>{const g=[...e.target.files];e.target.value='';add(g)});
@@ -327,19 +332,21 @@ $('#qf').addEventListener('submit',async e=>{
  const rows=[['Name',v('name')],['Company',v('co')],['Email',v('email')],['Phone',v('tel')],['Service',s],['Facility',v('ind')],['Location',v('loc')],['Schedule',v('when')]].filter(r=>r[1]),body=rows.map(r=>r.join(': ')).join('\n')+'\n\n'+v('msg');
  const out=$('#out');out.textContent='';
  if(ENDPOINT){
-  const go=$('#q-go'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),files.length?90000:12000);go.disabled=true;go.textContent=files.length?'Sending files':'Sending';
+  const go=$('#q-go'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),files.length?240000:12000);go.disabled=true;go.textContent=files.length?'Uploading files':'Sending';let step='send';
   try{
    const data=new FormData();data.append('access_key',KEY);data.append('subject','Quote request: '+s+(v('co')?', '+v('co'):''));data.append('from_name','Ridgecrest website');
    for(const[k,x]of rows)data.append(k==='Email'||k==='Name'?k.toLowerCase():k,x);
    data.append('Project description',v('msg'));if($('#q-web').value)data.append('botcheck','on');
-   files.forEach((f,i)=>data.append(i?'attachment_'+(i+1):'attachment',f,f.name));
-   const r=await fetch(ENDPOINT,{method:'POST',headers:{Accept:'application/json'},body:data,signal:stop.signal});
-   if(!r.ok||(await r.json()).success!==true)throw 0;
+   let body=data;const headers={Accept:'application/json'};
+   if(files.length){step='upload';const keys=await Promise.all(files.map(f=>upload(f,stop.signal)));step='send';go.textContent='Sending';
+    headers['Content-Type']='application/json';body=JSON.stringify({...Object.fromEntries(data),attachment:keys.length>1?keys:keys[0]})}
+   const r=await fetch(ENDPOINT,{method:'POST',headers,body,signal:stop.signal});
+   if(!r.ok)throw r.status;if((await r.json()).success!==true)throw 'refused';
    out.append(el('h3',{textContent:'Request sent'}),el('p',{textContent:"We'll review it and contact you."}));e.target.reset();hint();files=[];list();
-  }catch{
+  }catch(x){
    const again=el('button',{type:'button',className:'btn',textContent:'Try again'});again.addEventListener('click',()=>e.target.requestSubmit());
    const bare=el('button',{type:'button',className:'btn ghost',textContent:'Send without files'});bare.addEventListener('click',()=>{files=[];list();e.target.requestSubmit()});
-   out.append(el('h3',{textContent:"We couldn't confirm that sent"}),el('p',{textContent:'Everything you typed is still here. Try again, or call us now.'}),el('div',{className:'acts'},again,...(files.length?[bare]:[]),el('a',{className:'btn ghost',href:'tel:+15038801859',textContent:'Call (503) 880-1859'})));
+   out.append(el('h3',{textContent:"We couldn't confirm that sent"}),el('p',{textContent:(step==='upload'?'Your files didn\'t finish uploading. ':'')+'Everything you '+(files.length?'added':'typed')+' is still here. Try again, or call us now.'}),el('p',{className:'code',textContent:'Code: '+step+' '+(typeof x==='object'?x.name:x)}),el('div',{className:'acts'},again,...(files.length?[bare]:[]),el('a',{className:'btn ghost',href:'tel:+15038801859',textContent:'Call (503) 880-1859'})));
   }finally{clearTimeout(timer);go.disabled=false;go.textContent='Request a Project Quote'}
   out.hidden=false;out.focus({preventScroll:true});out.scrollIntoView({block:'nearest'});return}
  const copy=el('button',{type:'button',className:'btn ghost',textContent:'Copy message'});
