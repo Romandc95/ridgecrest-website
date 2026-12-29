@@ -348,7 +348,7 @@ $('#qf').addEventListener('submit',async e=>{
    const bare=el('button',{type:'button',className:'btn ghost',textContent:'Send without files'});bare.addEventListener('click',()=>{files=[];list();e.target.requestSubmit()});
    out.append(el('h3',{textContent:"We couldn't confirm that sent"}),el('p',{textContent:(step==='upload'?'Your files didn\'t finish uploading. ':'')+'Everything you '+(files.length?'added':'typed')+' is still here. Try again, or call us now.'}),el('p',{className:'code',textContent:'Code: '+step+' '+(typeof x==='object'?x.name:x)}),el('div',{className:'acts'},again,...(files.length?[bare]:[]),el('a',{className:'btn ghost',href:'tel:+15038801859',textContent:'Call (503) 880-1859'})));
   }finally{clearTimeout(timer);go.disabled=false;go.textContent='Request a Project Quote'}
-  out.hidden=false;out.focus({preventScroll:true});out.scrollIntoView({block:'nearest'});return}
+  out.hidden=false;out.focus({preventScroll:true});requestAnimationFrame(()=>out.scrollIntoView({block:'center'}));return}
  const copy=el('button',{type:'button',className:'btn ghost',textContent:'Copy message'});
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body);copy.textContent='Copied'}catch{copy.textContent='Select the text above to copy'}});
  out.append(el('h3',{textContent:'Your email is ready'}),el('p',{textContent:'If your email app didn\'t open, use the button below. Nothing is sent until you press send there. Add photos if you have them.'}),el('pre',{textContent:body}),
