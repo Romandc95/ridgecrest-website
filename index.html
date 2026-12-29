@@ -342,7 +342,7 @@ $('#qf').addEventListener('submit',async e=>{
     headers['Content-Type']='application/json';body=JSON.stringify({...Object.fromEntries(data),attachment:keys.length>1?keys:keys[0]})}
    const r=await fetch(ENDPOINT,{method:'POST',headers,body,signal:stop.signal});
    if(!r.ok)throw r.status;if((await r.json()).success!==true)throw 'refused';
-   out.append(el('h3',{textContent:'Request sent'}),el('p',{textContent:"We'll review it and contact you."}));e.target.reset();hint();files=[];list();
+   out.append(el('h3',{textContent:'Request sent'}),el('p',{textContent:"We'll review it and contact you. A confirmation is on its way to your email. If you don't see it, check your spam folder."}));e.target.reset();hint();files=[];list();
   }catch(x){
    const again=el('button',{type:'button',className:'btn',textContent:'Try again'});again.addEventListener('click',()=>e.target.requestSubmit());
    const bare=el('button',{type:'button',className:'btn ghost',textContent:'Send without files'});bare.addEventListener('click',()=>{files=[];list();e.target.requestSubmit()});
