@@ -31,6 +31,7 @@ a{color:inherit;text-underline-offset:4px}img,svg{display:block;max-width:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 <link rel="icon" type="image/png" href="images/icon.png">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="4c7768ab-1ae8-41de-927a-2969ff73d188" data-domains="www.ridgecrestindustries.com"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -310,6 +311,9 @@ if(ENDPOINT){$('#how-sent').remove()}
 $('#qf').addEventListener('input',()=>{$('#out').hidden=true});
 const bad=(id,m)=>{$('#e-'+id).textContent=m;const f=$('#q-'+id);f.setAttribute('aria-invalid',!!m);f.setAttribute('aria-describedby','e-'+id+(id==='msg'?' hint':''));return m?f:null};
 const el=(t,p,...k)=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n};
+/* Visitor counts (Umami): how many quotes, calls and emails, never who. */
+const count=(n,d)=>{try{window.umami?.track(n,d)}catch{}};
+document.addEventListener('click',e=>{const a=e.target.closest?.('a[href^="tel:"],a[href^="mailto:"]');if(a)count(a.protocol==='tel:'?'Phone tap':'Email tap')},true);
 /* Photos and drawings: up to 5 files of 25 MB. Large photos are shrunk first so they send quickly. Each file is uploaded
    to Web3Forms on its own, then the request is sent with the list of uploaded files. A retry reuses finished uploads. */
 let files=[];const MB=1048576,size=n=>n<MB?Math.max(1,Math.round(n/1024))+' KB':(n/MB).toFixed(1)+' MB';
@@ -350,8 +354,10 @@ $('#qf').addEventListener('submit',async e=>{
     headers['Content-Type']='application/json';body=JSON.stringify({...Object.fromEntries(data),attachment:keys.length>1?keys:keys[0]})}
    const r=await fetch(ENDPOINT,{method:'POST',headers,body,signal:stop.signal});
    if(!r.ok)throw r.status;if((await r.json()).success!==true)throw 'refused';
+   count('Quote sent',{service:v('svc')||'not chosen',files:files.length});
    out.append(el('h3',{textContent:'Request sent'}),el('p',{textContent:"We'll review it and contact you. A confirmation is on its way to your email. If you don't see it, check your spam folder."}));e.target.reset();hint();files=[];list();
   }catch(x){
+   count('Quote failed',{step});
    const again=el('button',{type:'button',className:'btn',textContent:'Try again'});again.addEventListener('click',()=>e.target.requestSubmit());
    const bare=el('button',{type:'button',className:'btn ghost',textContent:'Send without files'});bare.addEventListener('click',()=>{files=[];list();e.target.requestSubmit()});
    out.append(el('h3',{textContent:"We couldn't confirm that sent"}),el('p',{textContent:(step==='upload'?'Your files didn\'t finish uploading. ':'')+'Everything you '+(files.length?'added':'typed')+' is still here. Try again, or call us now.'}),el('p',{className:'code',textContent:'Code: '+step+' '+(typeof x==='object'?x.name:x)}),el('div',{className:'acts'},again,...(files.length?[bare]:[]),el('a',{className:'btn ghost',href:'tel:+15038801859',textContent:'Call (503) 880-1859'})));
